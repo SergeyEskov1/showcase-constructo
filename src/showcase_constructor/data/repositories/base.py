@@ -2,7 +2,7 @@
 Базовый репозиторий с Generic CRUD.
 """
 
-from typing import Any, Generic, Type, TypeVar
+from typing import Generic, Type, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -18,9 +18,9 @@ class BaseRepository(Generic[T]):
         self.model = model
 
     async def create(self, data: BaseModel) -> T:
-        instance = self.model(**data.model_dump(exclude_unset=True))
+        instance = self.model(**data.model_dump(exclude_none=True))
         self.session.add(instance)
-        await self.session.flush()
+        await self.session.commit()
         await self.session.refresh(instance)
         return instance
 
