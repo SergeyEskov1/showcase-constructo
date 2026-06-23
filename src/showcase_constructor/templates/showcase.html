@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ showcase.title }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Montserrat', sans-serif; background: #f5f7f9; color: #222; }
+
+        .banner {
+            width: 100%;
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            padding: 48px 24px;
+            text-align: center;
+            color: #fff;
+        }
+        .banner img { max-width: 100%; max-height: 200px; object-fit: contain; }
+        .banner h1 { font-size: 2rem; margin-bottom: 8px; }
+        .banner p { font-size: 1.1rem; opacity: 0.9; }
+
+        .offers { max-width: 1100px; margin: 32px auto; padding: 0 16px; }
+        .offers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,.08);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .card-logo { height: 48px; object-fit: contain; }
+        .card-name { font-size: 1.1rem; font-weight: 600; }
+        .card-fields { display: flex; flex-wrap: wrap; gap: 8px; }
+        .field-item {
+            background: #f0f4ff;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.82rem;
+        }
+        .field-label { color: #666; }
+        .field-value { font-weight: 600; color: #1a73e8; }
+        .utp {
+            font-size: 0.9rem;
+            color: #2e7d32;
+            font-weight: 500;
+            background: #e8f5e9;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .btn-apply {
+            display: block;
+            text-align: center;
+            background: #1a73e8;
+            color: #fff;
+            padding: 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-top: auto;
+            transition: background .2s;
+        }
+        .btn-apply:hover { background: #1557b0; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- Баннер -->
+<div class="banner">
+    {% if showcase.banner_url %}
+        <img src="{{ showcase.banner_url }}" alt="{{ showcase.title }}">
+    {% else %}
+        <h1>{{ showcase.text_title or showcase.title }}</h1>
+        {% if showcase.text_subtitle %}
+            <p>{{ showcase.text_subtitle }}</p>
+        {% endif %}
+    {% endif %}
+</div>
+
+<!-- Карточки офферов -->
+<div class="offers">
+    <div class="offers-grid">
+        {% for offer in offers %}
+        <div class="card">
+            {% if offer.logoUrl %}
+                <img class="card-logo" src="{{ offer.logoUrl }}" alt="{{ offer.name }}">
+            {% endif %}
+            <div class="card-name">{{ offer.name }}</div>
+
+            <div class="card-fields">
+                {% for field in offer.fields %}
+                    {% if field.visible and field.value and field.key not in ['УТП', 'Наименование ЮЛ', 'ИНН', '% одобрения'] %}
+                    <div class="field-item">
+                        <span class="field-label">{{ field.key }}: </span>
+                        <span class="field-value">{{ field.value }}</span>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            {% for field in offer.fields %}
+                {% if field.key == 'УТП' and field.value %}
+                    <div class="utp">✓ {{ field.value }}</div>
+                {% endif %}
+            {% endfor %}
+
+            <a class="btn-apply" href="{{ offer.url }}" target="_blank" rel="noopener">
+                {{ showcase.button_text }}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% if showcase.custom_code %}
+{{ showcase.custom_code | safe }}
+{% endif %}
+
+</body>
+</html>

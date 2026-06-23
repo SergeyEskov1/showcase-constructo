@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+{% block title %}Мои витрины{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+    <h1 style="font-size:1.5rem;">Мои витрины</h1>
+    <a href="/admin/create" class="btn btn-primary">+ Создать витрину</a>
+</div>
+
+{% if not showcases %}
+<div class="card" style="text-align:center; padding:48px;">
+    <p style="color:#888; margin-bottom:16px;">У вас пока нет витрин</p>
+    <a href="/admin/create" class="btn btn-primary">Создать первую витрину</a>
+</div>
+{% else %}
+<div style="display:grid; gap:16px;">
+    {% for sc in showcases %}
+    <div class="card" style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+            <div style="font-weight:600; font-size:1.05rem;">{{ sc.title }}</div>
+            <div style="color:#888; font-size:0.85rem; margin-top:4px;">
+                /s/{{ sc.slug }} · widget #{{ sc.widget_id }}
+                {% if not sc.is_active %}<span style="color:#e53935;"> · неактивна</span>{% endif %}
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="/s/{{ sc.slug }}" target="_blank" class="btn btn-secondary">Просмотр</a>
+            <a href="/admin/edit/{{ sc.id }}" class="btn btn-secondary">Редактировать</a>
+            <button class="btn btn-danger" onclick="deleteShowcase('{{ sc.id }}')">Удалить</button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<script>
+async function deleteShowcase(id) {
+    if (!confirm('Удалить витрину?')) return;
+    const res = await fetch(`/admin/api/showcases/${id}`, { method: 'DELETE' });
+    if (res.ok) location.reload();
+    else alert('Ошибка удаления');
+}
+</script>
+{% endblock %}

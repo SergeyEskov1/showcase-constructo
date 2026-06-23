@@ -1,0 +1,142 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if showcase %}Редактировать{% else %}Создать{% endif %} витрину{% endblock %}
+{% block content %}
+<div style="max-width:700px; margin:0 auto;">
+    <h1 style="font-size:1.4rem; margin-bottom:24px;">
+        {% if showcase %}Редактировать витрину{% else %}Создать витрину{% endif %}
+    </h1>
+
+    <div class="card">
+        <form id="showcase-form">
+            <div class="form-group">
+                <label>Slug (URL витрины) *</label>
+                <input type="text" name="slug" placeholder="my-showcase" required
+                    value="{{ showcase.slug if showcase else '' }}"
+                    {% if showcase %}readonly{% endif %}>
+                <small style="color:#888; font-size:0.8rem;">Доступна по /s/{slug}</small>
+            </div>
+            <div class="form-group">
+                <label>Название витрины *</label>
+                <input type="text" name="title" placeholder="Лучшие займы онлайн" required
+                    value="{{ showcase.title if showcase else '' }}">
+            </div>
+            <div class="form-group">
+                <label>ID виджета (widget_id) *</label>
+                <input type="number" name="widget_id" placeholder="3" required
+                    value="{{ showcase.widget_id if showcase else '' }}">
+            </div>
+
+            <!-- AI генерация -->
+            <div class="card" style="background:#f0f4ff; margin-bottom:20px;">
+                <div style="font-weight:600; margin-bottom:12px;">✨ Генерация текста с AI</div>
+                <div class="form-group" style="margin-bottom:12px;">
+                    <label>Опишите вашу аудиторию</label>
+                    <textarea id="ai-description" placeholder="Например: люди 25-45 лет, которым нужны быстрые займы до зарплаты без отказа"></textarea>
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="generateTexts()" id="ai-btn">
+                    Сгенерировать заголовки
+                </button>
+            </div>
+
+            <div class="form-group">
+                <label>Заголовок витрины</label>
+                <input type="text" name="text_title" id="text_title" placeholder="Займы онлайн — быстро и без отказа"
+                    value="{{ showcase.text_title if showcase else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Подзаголовок</label>
+                <input type="text" name="text_subtitle" id="text_subtitle" placeholder="Одобрение за 5 минут, деньги на карту"
+                    value="{{ showcase.text_subtitle if showcase else '' }}">
+            </div>
+            <div class="form-group">
+                <label>URL баннера</label>
+                <input type="url" name="banner_url" placeholder="https://example.com/banner.jpg"
+                    value="{{ showcase.banner_url if showcase else '' }}">
+            </div>
+            <div class="form-group">
+                <label>Текст кнопки</label>
+                <input type="text" name="button_text" value="{{ showcase.button_text if showcase else 'Получить деньги' }}">
+            </div>
+            <div class="form-group">
+                <label>Цветовая схема</label>
+                <select name="color_scheme">
+                    {% for scheme in ['green', 'blue', 'red', 'dark'] %}
+                    <option value="{{ scheme }}" {% if showcase and showcase.color_scheme == scheme %}selected{% endif %}>
+                        {{ scheme }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Кастомный код (пиксели/счётчики)</label>
+                <textarea name="custom_code" placeholder="<script>..."></script>">{{ showcase.custom_code if showcase else '' }}</textarea>
+            </div>
+
+            <div id="form-error" class="alert alert-error" style="display:none;"></div>
+
+            <div style="display:flex; gap:12px;">
+                <button type="submit" class="btn btn-primary">
+                    {% if showcase %}Сохранить{% else %}Создать{% endif %}
+                </button>
+                <a href="/admin/" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const showcaseId = "{{ showcase.id if showcase else '' }}";
+
+async function generateTexts() {
+    const description = document.getElementById('ai-description').value.trim();
+    if (!description) { alert('Введите описание аудитории'); return; }
+
+    const btn = document.getElementById('ai-btn');
+    btn.textContent = 'Генерирую...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('/admin/api/generate-texts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description }),
+        });
+        const data = await res.json();
+        if (data.title) document.getElementById('text_title').value = data.title;
+        if (data.subtitle) document.getElementById('text_subtitle').value = data.subtitle;
+    } catch(e) {
+        alert('Ошибка генерации');
+    } finally {
+        btn.textContent = 'Сгенерировать заголовки';
+        btn.disabled = false;
+    }
+}
+
+document.getElementById('showcase-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const data = Object.fromEntries(new FormData(form));
+    data.widget_id = parseInt(data.widget_id);
+
+    const url = showcaseId
+        ? `/admin/api/showcases/${showcaseId}`
+        : '/admin/api/showcases';
+    const method = showcaseId ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
+
+    if (res.ok) {
+        window.location.href = '/admin/';
+    } else {
+        const err = await res.json();
+        const el = document.getElementById('form-error');
+        el.textContent = err.detail || 'Ошибка сохранения';
+        el.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}
