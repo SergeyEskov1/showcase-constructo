@@ -2,6 +2,7 @@
 Базовый репозиторий с Generic CRUD.
 """
 
+from datetime import datetime, timezone
 from typing import Generic, Type, TypeVar
 from uuid import UUID
 
@@ -18,7 +19,9 @@ class BaseRepository(Generic[T]):
         self.model = model
 
     async def create(self, data: BaseModel) -> T:
-        instance = self.model(**data.model_dump(exclude_none=True))
+        # exclude_unset=True — не передаём поля которые не были явно заданы,
+        # SQLAlchemy применит дефолты из модели
+        instance = self.model(**data.model_dump(exclude_unset=True))
         self.session.add(instance)
         await self.session.commit()
         await self.session.refresh(instance)
@@ -33,6 +36,9 @@ class BaseRepository(Generic[T]):
             return None
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(instance, key, value)
+        # onupdate через lambda не работает в async SQLAlchemy при setattr+commit
+        if hasattr(instance, "updated_at"):
+            instance.updated_at = datetime.now(timezone.utc)
         await self.session.commit()
         await self.session.refresh(instance)
         return instance

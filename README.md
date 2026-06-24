@@ -6,6 +6,7 @@ MVP конструктора витрин финансовых офферов (�
 
 ```bash
 cp .env.example .env
+# Вставить CODEX_API_KEY в .env
 docker compose up --build
 ```
 

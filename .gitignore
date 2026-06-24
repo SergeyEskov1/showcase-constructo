@@ -1,4 +1,4 @@
-﻿# Secrets
+# Secrets
 .env
 
 # Python
@@ -17,12 +17,3 @@ __pycache__/
 
 # Docker
 *.log
-
-# OS
-.DS_Store
-Thumbs.db
-
-# pytest
-.pytest_cache/
-.coverage
-htmlcov/

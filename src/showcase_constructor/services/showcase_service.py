@@ -14,7 +14,6 @@ from src.showcase_constructor.data.models.showcase import Showcase
 from src.showcase_constructor.domain.exceptions import (
     ShowcaseNotFoundException,
     ShowcaseSlugTakenException,
-    OffersUnavailableException,
 )
 from src.showcase_constructor.domain.ports.offers_port import OffersPort
 
@@ -40,6 +39,12 @@ class ShowcaseService:
             raise ShowcaseNotFoundException(slug)
         return showcase
 
+    async def get_by_id(self, id: UUID) -> Showcase:
+        showcase = await self.repo.get_by_id(id)
+        if showcase is None:
+            raise ShowcaseNotFoundException(str(id))
+        return showcase
+
     async def get_all(self, limit: int = 100, offset: int = 0) -> list[Showcase]:
         return await self.repo.get_all(limit=limit, offset=offset)
 
@@ -60,15 +65,25 @@ class ShowcaseService:
             raise ShowcaseNotFoundException(str(id))
 
     async def get_offers(self, widget_id: int) -> dict:
-        """Получить офферы с кешированием в Redis."""
+        """Получить офферы с кешированием в Redis.
+        
+        Redis недоступность не блокирует страницу — идём напрямую к leads API.
+        """
         cache_key = OFFERS_CACHE_KEY.format(widget_id=widget_id)
 
-        cached = await self.redis.get(cache_key)
-        if cached:
-            logger.debug("Offers cache hit for widget_id=%s", widget_id)
-            return json.loads(cached)
+        try:
+            cached = await self.redis.get(cache_key)
+            if cached:
+                logger.debug("Offers cache hit for widget_id=%s", widget_id)
+                return json.loads(cached)
+        except Exception:
+            logger.warning("Redis unavailable, fetching offers without cache")
 
-        logger.debug("Offers cache miss for widget_id=%s", widget_id)
         data = await self.offers_client.get_offers(widget_id)
-        await self.redis.set(cache_key, json.dumps(data), ex=settings.cache_ttl_seconds)
+
+        try:
+            await self.redis.set(cache_key, json.dumps(data), ex=settings.cache_ttl_seconds)
+        except Exception:
+            logger.warning("Failed to cache offers for widget_id=%s", widget_id)
+
         return data

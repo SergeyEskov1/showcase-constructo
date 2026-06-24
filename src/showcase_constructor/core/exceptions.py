@@ -1,24 +1,38 @@
 """
-Базовые исключения и обработчики.
+Маппинг доменных исключений на HTTP-ответы.
+Доменный слой не знает про HTTP — только этот файл.
 """
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-
-class AppException(Exception):
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
-
-
-class NotFoundException(AppException):
-    def __init__(self, resource: str, identifier: object):
-        super().__init__(f"{resource} '{identifier}' not found", status_code=404)
+from src.showcase_constructor.domain.exceptions import (
+    ShowcaseNotFoundException,
+    ShowcaseSlugTakenException,
+    OffersUnavailableException,
+    CodexUnavailableException,
+    CodexParseException,
+)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    @app.exception_handler(AppException)
-    async def app_exception_handler(request: Request, exc: AppException):
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    @app.exception_handler(ShowcaseNotFoundException)
+    async def handle_not_found(request: Request, exc: ShowcaseNotFoundException):
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @app.exception_handler(ShowcaseSlugTakenException)
+    async def handle_slug_taken(request: Request, exc: ShowcaseSlugTakenException):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(OffersUnavailableException)
+    async def handle_offers_unavailable(request: Request, exc: OffersUnavailableException):
+        return JSONResponse(status_code=503, content={"detail": "Offers service unavailable"})
+
+    @app.exception_handler(CodexUnavailableException)
+    async def handle_codex_unavailable(request: Request, exc: CodexUnavailableException):
+        return JSONResponse(status_code=503, content={"detail": "AI service unavailable"})
+
+    @app.exception_handler(CodexParseException)
+    async def handle_codex_parse(request: Request, exc: CodexParseException):
+        return JSONResponse(status_code=502, content={"detail": str(exc)})
