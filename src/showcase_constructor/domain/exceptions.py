@@ -1,20 +1,28 @@
 """
-Доменные исключения.
+Доменные исключения — без HTTP-кодов.
+Маппинг на HTTP происходит в core/exceptions.py.
 """
 
-from src.showcase_constructor.core.exceptions import AppException
+
+class ShowcaseNotFoundException(Exception):
+    def __init__(self, identifier: str):
+        self.identifier = identifier
+        super().__init__(f"Showcase '{identifier}' not found")
 
 
-class ShowcaseNotFoundException(AppException):
+class ShowcaseSlugTakenException(Exception):
     def __init__(self, slug: str):
-        super().__init__(f"Showcase '{slug}' not found", status_code=404)
+        self.slug = slug
+        super().__init__(f"Slug '{slug}' is already taken")
 
 
-class ShowcaseSlugTakenException(AppException):
-    def __init__(self, slug: str):
-        super().__init__(f"Slug '{slug}' is already taken", status_code=409)
+class OffersUnavailableException(Exception):
+    pass
 
 
-class OffersUnavailableException(AppException):
-    def __init__(self):
-        super().__init__("Offers service is unavailable", status_code=503)
+class CodexUnavailableException(Exception):
+    pass
+
+
+class CodexParseException(Exception):
+    pass

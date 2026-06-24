@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     app_name: str = "Showcase Constructor"
     environment: Literal["development", "staging", "production"] = "development"
     debug: bool = False
+    log_level: str = "INFO"
 
     # Database
     database_url: str
@@ -31,7 +32,12 @@ class Settings(BaseSettings):
     codex_api_key: str
     codex_model: str = "codex-mini-latest"
 
-    # CORS
+    # Admin
+    admin_username: str = "admin"
+    admin_password: str
+
+    # CORS — обязательно задать явно, дефолт намеренно отсутствует.
+    # Пример для .env: CORS_ORIGINS='["http://localhost:8000"]'
     cors_origins: list[str]
 
     @field_validator("cors_origins")

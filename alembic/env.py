@@ -6,7 +6,7 @@ from sqlalchemy import pool
 from alembic import context
 
 from src.showcase_constructor.core.config import settings
-from src.showcase_constructor.core.database import Base
+from src.showcase_constructor.core.base import Base
 from src.showcase_constructor.data.models import showcase  # noqa
 
 config = context.config

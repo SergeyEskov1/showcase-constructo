@@ -15,7 +15,10 @@ class ShowcaseRepository(BaseRepository[Showcase]):
 
     async def get_by_slug(self, slug: str) -> Showcase | None:
         result = await self.session.execute(
-            select(Showcase).where(Showcase.slug == slug, Showcase.is_active == True)
+            select(Showcase).where(
+                Showcase.slug == slug,
+                Showcase.is_active.is_(True),
+            )
         )
         return result.scalar_one_or_none()
 
